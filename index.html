@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Para mi niña 💗</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #00b4d8; 
+            --primary-glow: #0077b6;
+            --soft: #caf0f8;
+            --bg: #f0faff;
+            --text: #023e8a;
+            --white: rgba(255, 255, 255, 0.95);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
+        body { background-color: var(--bg); color: var(--text); overflow: hidden; display: flex; justify-content: center; align-items: center; min-height: 100vh; position: relative; }
+
+        /* Animaciones */
+        @keyframes entrance { from { opacity: 0; transform: translateY(30px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes pulseHeart { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+        @keyframes success { 0% { background-color: white; } 50% { background-color: #b7efc5; transform: scale(1.05); } 100% { background-color: white; } }
+
+        .container { width: 92%; max-width: 400px; background: var(--white); padding: 30px; border-radius: 30px; box-shadow: 0 15px 35px rgba(0, 180, 216, 0.15); text-align: center; z-index: 10; position: relative; transition: all 1s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* MODO CÍRCULO para la propuesta */
+        .container.circle-mode { border-radius: 50%; width: 360px; height: 360px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; border: 8px solid white; box-shadow: 0 0 50px rgba(255,255,255,0.4); }
+
+        .section { display: none; animation: entrance 0.5s ease-out forwards; width: 100%; }
+        .active { display: block; }
+
+        .btn {
+            background: var(--primary); color: white; border: none; padding: 15px 30px;
+            border-radius: 50px; font-weight: bold; cursor: pointer; margin: 10px 0;
+            box-shadow: 0 6px 15px rgba(0, 180, 216, 0.3); transition: 0.3s; width: 100%; max-width: 220px;
+        }
+        .btn:active { transform: scale(0.95); }
+
+        /* Memoria 3D */
+        .memory-card { perspective: 1000px; height: 80px; cursor: pointer; }
+        .card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
+        .memory-card.flipped .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; justify-content: center; align-items: center; border-radius: 15px; font-size: 1.8rem; }
+        .card-front { background: var(--soft); color: var(--primary); border: 2px solid rgba(0,180,216,0.1); }
+        .card-back { background: white; transform: rotateY(180deg); border: 2px solid var(--primary); }
+
+        /* Trivia */
+        .option { background: white; border: 2px solid var(--soft); padding: 14px; margin: 10px 0; border-radius: 20px; cursor: pointer; transition: 0.3s; font-weight: 500; }
+        .option.wrong { animation: shake 0.4s ease; border-color: #ff4d6d; }
+        .option.correct { animation: success 0.5s ease; border-color: #2dc653; }
+
+        /* Juego de atrapar */
+        #catch-box { position: relative; width: 100%; height: 220px; background: var(--soft); border-radius: 20px; overflow: hidden; border: 2px solid var(--primary); margin-bottom: 15px; }
+        #moving-heart { position: absolute; font-size: 2.5rem; transition: all 0.3s ease-out; cursor: pointer; z-index: 5; animation: pulseHeart 1s infinite; }
+        
+        .floating-particle { position: absolute; pointer-events: none; animation: fly 0.8s ease-out forwards; font-size: 1.2rem; }
+        @keyframes fly { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; } }
+
+        /* Puzzle */
+        #puzzle-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 270px; height: 270px; margin: 0 auto 20px; border: 2px solid var(--primary); background: #eee; transition: all 0.5s ease; }
+        .tile { width: 100%; height: 100%; background-size: 270px 270px; cursor: pointer; transition: 0.3s; }
+
+        /* Barra de Carga */
+        .progress-container { width: 100%; height: 25px; background: #e0e0e0; border-radius: 20px; overflow: hidden; margin: 20px 0; border: 2px solid var(--soft); }
+        #love-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #00b4d8, #0077b6); transition: width 0.1s linear; }
+
+        input { width: 90%; padding: 15px; border-radius: 20px; border: 2px solid var(--soft); text-align: center; margin-bottom: 20px; font-size: 1.1rem; outline: none; }
+        
+        /* Fondo Final Mejorado */
+        .proposal-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, #00b4d8, #0077b6, #023e8a); z-index: 1; opacity: 0; transition: 2s; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<audio id="bgMusic" loop>
+    <source src="https://www.dropbox.com/scl/fi/2b5hro319z1oldg2q9o4p/J-sean-Log-Chachach-Lyric-Video-M4A_128K.m4a?rlkey=exq31ocnu51v0pd0g8eyr2aw1&st=34hn35ji&dl=1" type="audio/mpeg">
+</audio>
+
+<div class="proposal-bg" id="magicBg"></div>
+
+<div class="container" id="mainBox">
+    <!-- SECCIONES ORIGINALES -->
+    <div class="section active" id="sec-1">
+        <h1>Para Anahí Garmar 💗</h1>
+        <p>Este no es un detalle cualquiera. Es un recorrido por lo que siento. Hay un misterio al final... ¿te atreves a descubrirlo?</p>
+        <button class="btn" onclick="startExperience()">Descubrir el misterio 💗</button>
+    </div>
+
+    <div class="section" id="sec-2">
+        <h1>Nivel 1: Recuerdos 💗</h1>
+        <p>Encuentra lo que nos une antes de avanzar:</p>
+        <div id="memory-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;"></div>
+    </div>
+
+    <div class="section" id="sec-3">
+        <h1>Nivel 2: Detalles 💗</h1>
+        <p id="trivia-q" style="margin-bottom: 15px;"></p>
+        <div id="trivia-opts"></div>
+        <p style="font-size: 0.8rem; margin-top: 15px; color: #888;">Pregunta <span id="q-num">1</span> de 3</p>
+    </div>
+
+    <div class="section" id="sec-4">
+        <h1>Nivel 3: Reflejos 🎯</h1>
+        <p>Demuestra tus reflejos atrapando este corazón <b>5 veces</b>. ¡No dejes que escape!</p>
+        <div id="catch-box">
+            <div id="moving-heart" onclick="catchHeart(event)">💖</div>
+        </div>
+        <p id="catch-score" style="font-weight: bold; color: var(--primary);">Atrapados: 0 / 5</p>
+    </div>
+
+    <div class="section" id="sec-5">
+        <h1>Nivel 4: El Rompecabezas 🧩</h1>
+        <p>Arma esta imagen especial tocando dos piezas para intercambiarlas:</p>
+        <div id="puzzle-board"></div>
+        <p id="puzzle-msg" style="font-size: 0.85rem; color: var(--primary); font-weight: bold;"></p>
+    </div>
+
+    <div class="section" id="sec-6">
+        <h1>Nivel 5: Conexión ⚡</h1>
+        <p>Mantén presionado el botón sin soltarlo para cargar el amor suficiente y avanzar:</p>
+        <div class="progress-container"><div id="love-fill"></div></div>
+        <button id="btnHold" class="btn" style="touch-action: none;">Mantener presionado 💗</button>
+    </div>
+
+    <div class="section" id="sec-7">
+        <h1>Nivel 6: El Secreto 🔒</h1>
+        <p>Solo la dueña de mi corazón conoce la clave. Escribe tu primer nombre en MAYÚSCULAS:</p>
+        <input type="text" id="pass" placeholder="Clave secreta..." autocomplete="off">
+        <button class="btn" onclick="checkPass()">Desbloquear 💗</button>
+    </div>
+
+    <div class="section" id="sec-8">
+        <h1>Anahí Garmar... 💗</h1>
+        <div id="timer" style="font-weight: bold; color: var(--primary); font-size: 0.95rem; margin-bottom: 15px; padding: 12px; background: rgba(0, 180, 216, 0.1); border-radius: 15px;">Calculando tiempo...</div>
+        <p id="typing" style="font-style: italic; min-height: 180px; text-align: left; line-height: 1.7;"></p>
+        <button class="btn" id="btnNext" style="display:none; width: 100%;" onclick="prepareProposal()">Siguiente paso 💗</button>
+    </div>
+
+    <!-- PROPUESTA FINAL (MODO CÍRCULO) -->
+    <div class="section" id="sec-9">
+        <h1 style="color: var(--primary-glow); font-size: 1.4rem;">Anahí... 💗</h1>
+        <h2 style="color: var(--primary-glow); font-size: 1.6rem; margin: 15px 0;">¿Quieres ser mi novia? 💗🌹</h2>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%;">
+            <button class="btn" style="padding: 15px; font-size: 1.1rem;" onclick="celebrate()">¡SÍ! 💗</button>
+            <button class="btn" id="btnNo" style="background: #94a3b8; padding: 10px;" onmouseover="moveNo()" ontouchstart="moveNo()">No</button>
+        </div>
+    </div>
+
+    <div class="section" id="sec-10">
+        <h1>¡SÍ QUIERO! 💗🥳</h1>
+        <p>Prometo cuidarte cada día y valorarte siempre.</p>
+        <p>Te amo, mi niña.</p>
+        <h2 style="margin-top: 10px;">Adryan & Anahí 💗</h2>
+        <p style="font-size: 1.5rem;">🇻🇪 ✈️ 🇲🇽</p>
+    </div>
+</div>
+
+<script>
+    const IMG_URL = 'https://www.dropbox.com/scl/fi/ra9ulx2b8340robbsm0to/a680feb58b40483125e51fd93c01efbc.jpg?rlkey=t8pqqol6ne5bo1p2t4te8e9e1&st=bgp8w45j&dl=1';
+    const START_DATE = new Date('2026-03-08T00:00:00');
+    let heartInterval;
+
+    function startExperience() {
+        document.getElementById('bgMusic').play().catch(() => {});
+        nextSec(2);
+    }
+
+    function nextSec(n) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById('sec-'+n).classList.add('active');
+        if(n === 2) initMemory();
+        if(n === 3) initTrivia();
+        if(n === 4) initCatchGame();
+        if(n === 5) initPuzzle();
+        if(n === 6) initLoveMeter();
+        if(n === 8) { startTimer(); startTypewriter(); }
+    }
+
+    function initMemory() {
+        const icons = ['💙','🎮','✈️','💙','🎮','✈️'];
+        const grid = document.getElementById('memory-grid');
+        grid.innerHTML = '';
+        let flipped = [];
+        icons.sort(() => Math.random() - 0.5).forEach(icon => {
+            const card = document.createElement('div');
+            card.className = 'memory-card';
+            card.innerHTML = `<div class="card-inner"><div class="card-front">?</div><div class="card-back">${icon}</div></div>`;
+            card.onclick = function() {
+                if(flipped.length < 2 && !card.classList.contains('flipped')) {
+                    card.classList.add('flipped');
+                    flipped.push(card);
+                    if(flipped.length === 2) {
+                        if(flipped[0].querySelector('.card-back').innerText === flipped[1].querySelector('.card-back').innerText) {
+                            flipped = [];
+                            if(document.querySelectorAll('.flipped').length === 6) setTimeout(()=>nextSec(3), 1000);
+                        } else {
+                            setTimeout(() => { flipped.forEach(c => c.classList.remove('flipped')); flipped = []; }, 800);
+                        }
+                    }
+                }
+            };
+            grid.appendChild(card);
+        });
+    }
+
+    const questions = [
+        { q: "¿Qué fecha nos hablamos por primera vez? 💗", a: ["14 de Febrero", "8 de Marzo", "10 de Abril"], c: 1 },
+        { q: "¿Quién dio el primer paso? 💗", a: ["Adryan", "Anahí", "Fue mutuo"], c: 0 },
+        { q: "¿Qué es lo que más nos une hoy en día? 💗", a: ["Nuestras llamadas", "Nuestras partidas", "Todo lo anterior"], c: 2 }
+    ];
+    let curQ = 0;
+    function initTrivia() {
+        const q = questions[curQ];
+        document.getElementById('trivia-q').innerText = q.q;
+        document.getElementById('q-num').innerText = curQ + 1;
+        const opts = document.getElementById('trivia-opts');
+        opts.innerHTML = '';
+        q.a.forEach((t, i) => {
+            const d = document.createElement('div');
+            d.className = 'option'; d.innerText = t;
+            d.onclick = () => {
+                if(i === q.c) {
+                    d.classList.add('correct');
+                    setTimeout(() => { curQ++; if(curQ < questions.length) initTrivia(); else nextSec(4); }, 600);
+                } else {
+                    d.classList.add('wrong');
+                    setTimeout(() => d.classList.remove('wrong'), 500);
+                }
+            };
+            opts.appendChild(d);
+        });
+    }
+
+    let catchScore = 0;
+    function initCatchGame() {
+        catchScore = 0;
+        moveHeart();
+        heartInterval = setInterval(moveHeart, 1000);
+    }
+    function moveHeart() {
+        const h = document.getElementById('moving-heart');
+        const b = document.getElementById('catch-box');
+        if(!h) return;
+        h.style.left = Math.random() * (b.clientWidth - 50) + 'px';
+        h.style.top = Math.random() * (b.clientHeight - 50) + 'px';
+    }
+    function catchHeart(e) {
+        catchScore++;
+        const box = document.getElementById('catch-box');
+        for(let i=0; i<8; i++){
+            const p = document.createElement('div');
+            p.className = 'floating-particle';
+            p.innerText = ['💗', '✨', '💙'][Math.floor(Math.random()*3)];
+            p.style.left = e.target.offsetLeft + 'px';
+            p.style.top = e.target.offsetTop + 'px';
+            p.style.setProperty('--x', (Math.random()*150 - 75) + 'px');
+            p.style.setProperty('--y', (Math.random()*150 - 75) + 'px');
+            box.appendChild(p);
+            setTimeout(() => p.remove(), 800);
+        }
+        document.getElementById('catch-score').innerText = `Atrapados: ${catchScore} / 5`;
+        if(catchScore >= 5) {
+            clearInterval(heartInterval);
+            setTimeout(()=>nextSec(5), 1000);
+        } else { moveHeart(); }
+    }
+
+    function initPuzzle() {
+        const board = document.getElementById('puzzle-board');
+        let shuffled = [0,1,2,3,4,5,6,7,8].sort(() => Math.random() - 0.5);
+        let selected = null;
+        function render() {
+            board.innerHTML = '';
+            shuffled.forEach((pos, index) => {
+                const d = document.createElement('div');
+                d.className = 'tile';
+                d.style.backgroundImage = `url(${IMG_URL})`;
+                d.style.backgroundPosition = `${-(pos % 3 * 90)}px ${-(Math.floor(pos / 3) * 90)}px`;
+                d.onclick = () => {
+                    if(selected === null) { selected = index; d.style.transform = 'scale(0.95)'; }
+                    else {
+                        [shuffled[selected], shuffled[index]] = [shuffled[index], shuffled[selected]];
+                        selected = null; render();
+                        if(shuffled.every((v, i) => v === i)) {
+                            board.style.gap = '0';
+                            board.style.border = 'none';
+                            document.getElementById('puzzle-msg').innerText = "¡Mírala bien... hermosa conexión! 💗";
+                            setTimeout(() => nextSec(6), 3500);
+                        }
+                    }
+                };
+                board.appendChild(d);
+            });
+        }
+        render();
+    }
+
+    let loveVal = 0;
+    let loveInterval;
+    function initLoveMeter() {
+        const btn = document.getElementById('btnHold');
+        const fill = document.getElementById('love-fill');
+        let active = false;
+
+        const start = (e) => {
+            e.preventDefault(); active = true; clearInterval(loveInterval);
+            loveInterval = setInterval(() => { if(!active) return; loveVal += 1.5; if(loveVal >= 100) { loveVal = 100; clearInterval(loveInterval); nextSec(7); } fill.style.width = loveVal + '%'; }, 50);
+        };
+        const stop = () => { active = false; clearInterval(loveInterval);
+            loveInterval = setInterval(() => { if(active) return; loveVal -= 2; if(loveVal <= 0) { loveVal = 0; clearInterval(loveInterval); } fill.style.width = loveVal + '%'; }, 50);
+        };
+        btn.addEventListener('touchstart', start); btn.addEventListener('touchend', stop);
+        btn.addEventListener('mousedown', start); btn.addEventListener('mouseup', stop);
+    }
+
+    function checkPass() {
+        if(document.getElementById('pass').value.trim().toUpperCase() === 'KENIA') nextSec(8);
+        else alert("Esa no es la clave secreta... 💗");
+    }
+
+    function startTimer() {
+        setInterval(() => {
+            const diff = new Date() - START_DATE;
+            const days = Math.floor(diff / 86400000);
+            const hours = Math.floor((diff / 3600000) % 24);
+            const mins = Math.floor((diff / 60000) % 60);
+            const secs = Math.floor((diff / 1000) % 60);
+            document.getElementById('timer').innerText = `Nos conocemos hace: ${days}d ${hours}h ${mins}m ${secs}s 💗`;
+        }, 1000);
+    }
+
+    function startTypewriter() {
+        const text = "Anahí, cuando nos conocimos aquel 8 de marzo, nunca me imaginé que tiempo después iba a terminar tan enamorado de ti. El primer mes fuimos únicamente amigos y ni siquiera éramos tan cercanos, pero poco a poco te fuiste ganando un lugar en mi vida y cuando me di cuenta de que eras la mujer que siempre he querido empecé a conquistarte. Hoy, mi mundo no tiene sentido si no estás en él...";
+        let i = 0; const target = document.getElementById('typing');
+        function type() { if(i < text.length) { target.innerHTML += text.charAt(i); i++; setTimeout(type, 50); } else { document.getElementById('btnNext').style.display = 'inline-block'; } }
+        type();
+    }
+
+    function prepareProposal() { 
+        document.getElementById('magicBg').style.opacity = '1'; 
+        document.getElementById('mainBox').classList.add('circle-mode'); 
+        nextSec(9); 
+    }
+
+    function moveNo() { 
+        const btn = document.getElementById('btnNo'); 
+        btn.style.position = 'fixed'; 
+        btn.style.left = Math.random() * 70 + '%'; 
+        btn.style.top = Math.random() * 70 + '%'; 
+    }
+
+    function celebrate() { 
+        confetti({ particleCount: 200, spread: 70, origin: { y: 0.6 } }); 
+        document.getElementById('mainBox').classList.remove('circle-mode'); 
+        nextSec(10); 
+    }
+</script>
+</body>
+</html>
